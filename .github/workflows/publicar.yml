@@ -11,30 +11,28 @@ on:
   workflow_dispatch:
 
 permissions:
-  actions: read
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: github-pages
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
+  preparar:
+    name: Preparar el sitio
     runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
 
     steps:
       - name: Descargar el repositorio
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
 
       - name: Extraer y verificar Esperpento
         run: |
-          set -e
+          set -euo pipefail
+
           test -f esperpento-site.zip || {
             echo "No se encuentra esperpento-site.zip"
             exit 1
@@ -42,6 +40,7 @@ jobs:
 
           rm -rf _site
           mkdir -p _site
+
           unzip -q esperpento-site.zip -d _site
 
           test -f _site/index.html || {
@@ -51,17 +50,30 @@ jobs:
           }
 
           touch _site/.nojekyll
+
           echo "Archivos preparados:"
           find _site -type f | wc -l
 
-      - name: Configurar GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Preparar archivos del sitio
+      - name: Guardar archivos para publicación
         uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 
-      - name: Publicar sitio
+  publicar:
+    name: Publicar Esperpento
+    needs: preparar
+    runs-on: ubuntu-latest
+
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Publicar en GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
