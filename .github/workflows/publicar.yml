@@ -1,3 +1,4 @@
+
 name: Publicar Esperpento en GitHub Pages
 
 on:
@@ -10,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-actions: read
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -24,19 +25,34 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     runs-on: ubuntu-latest
+
     steps:
       - name: Descargar el repositorio
         uses: actions/checkout@v6
 
       - name: Extraer y verificar Esperpento
         run: |
-          test -f esperpento-site.zip || { echo 'Falta esperpento-site.zip en la raíz del repositorio'; exit 1; }
+          set -e
+          test -f esperpento-site.zip || {
+            echo "No se encuentra esperpento-site.zip"
+            exit 1
+          }
+
+          rm -rf _site
           mkdir -p _site
           unzip -q esperpento-site.zip -d _site
-          test -f _site/index.html || { echo 'El ZIP no contiene index.html en su raíz'; find _site -maxdepth 3 -type f | head -80; exit 1; }
+
+          test -f _site/index.html || {
+            echo "No se encuentra index.html en la raíz del ZIP"
+            find _site -maxdepth 3 -type f
+            exit 1
+          }
+
           touch _site/.nojekyll
-          echo "Archivos listos para publicar: $(find _site -type f | wc -l)"
+          echo "Archivos preparados:"
+          find _site -type f | wc -l
 
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
